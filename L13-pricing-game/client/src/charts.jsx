@@ -11,17 +11,26 @@ function niceMax(v) {
 
 // Lines over rounds. series: [{ label, color, values: [number|null per round], dashed, width, band: [lo[], hi[]] }]
 // lines: horizontal reference lines [{ label, color, y }] (none on the Class 13 dashboard: Mert wants the 2025 charts as they were)
-export function RoundsChart({ rounds, series, lines = [], height = 260, yLabel = 'Price ($)', yMin = 0 }) {
+// fit: the axis spans only the prices shown, so small moves are visible; labels: each point's price above it (Mert, 2026-12-14)
+export function RoundsChart({ rounds, series, lines = [], height = 260, yLabel = 'Price ($)', yMin = 0, fit = false, labels = false }) {
   const W = 640, H = height, L = 52, R = 16, T = 14, B = 34;
   const all = series.flatMap(s => s.values.concat(s.band ? s.band[0].concat(s.band[1]) : []).filter(v => Number.isFinite(v))).concat(lines.map(l => l.y));
   // yMin: where the axis starts (the average-price chart starts at the lowest allowed price, Mert 2026-11-12)
-  const yMax = yMin > 0 ? Math.max(Math.ceil(yMin) + 1, Math.ceil(Math.max(yMin, ...all) * 1.04)) : niceMax(Math.max(1, ...all) * 1.08);
+  let yMax = yMin > 0 ? Math.max(Math.ceil(yMin) + 1, Math.ceil(Math.max(yMin, ...all) * 1.04)) : niceMax(Math.max(1, ...all) * 1.08);
+  let fitStep = 0;
+  if (fit && all.length) {
+    const lo = Math.min(...all), hi = Math.max(...all), span = Math.max(hi - lo, 0.4);
+    fitStep = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5].find(st => span / st <= 5) || 5;
+    yMin = Math.max(0, Math.floor((lo - span * 0.12) / fitStep) * fitStep);
+    yMax = Math.ceil((hi + span * 0.22) / fitStep) * fitStep;
+  }
   const n = Math.max(rounds, 2);
   const x = i => L + (W - L - R) * (n === 1 ? 0.5 : i / (n - 1));
   const y = v => T + (H - T - B) * (1 - (v - yMin) / (yMax - yMin));
   // from yMin: the floor, then whole dollars (every second one on a tall axis)
   const step = yMax - yMin > 7 ? 2 : 1;
-  const ticks = yMin > 0 ? [yMin, ...Array.from({ length: Math.floor((yMax - Math.ceil(yMin)) / step) + 1 }, (_, k) => Math.ceil(yMin) + k * step).filter(v => v - yMin >= 0.4 && v <= yMax)]
+  const ticks = fitStep ? Array.from({ length: Math.round((yMax - yMin) / fitStep) + 1 }, (_, k) => Math.round((yMin + k * fitStep) * 100) / 100)
+    : yMin > 0 ? [yMin, ...Array.from({ length: Math.floor((yMax - Math.ceil(yMin)) / step) + 1 }, (_, k) => Math.ceil(yMin) + k * step).filter(v => v - yMin >= 0.4 && v <= yMax)]
     : [0, 0.25, 0.5, 0.75, 1].map(f => f * yMax);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img">
@@ -56,6 +65,12 @@ export function RoundsChart({ rounds, series, lines = [], height = 260, yLabel =
               strokeWidth={s.width || 3} strokeDasharray={s.dashed ? '6 5' : undefined} strokeLinejoin="round" />
             {/* a hover on a point names the round and the value (the 2025 dashboard had this; 2026-11-10) */}
             {pts.map(p => <circle key={p[2]} cx={p[0]} cy={p[1]} r={s.width ? s.width + 1.5 : 4.5} fill={s.color}><title>{`${s.label}, round ${p[2] + 1}: ${fmt(p[3])}`}</title></circle>)}
+            {labels && pts.map(p => {
+              // with two lines, the higher price is labelled above its point and the lower one below
+              const other = series.find(o => o !== s && Number.isFinite(o.values[p[2]]));
+              const below = other && (other.values[p[2]] > p[3] || (other.values[p[2]] === p[3] && series.indexOf(s) > 0));
+              return <text key={'l' + p[2]} x={p[2] === 0 ? p[0] - 4 : p[2] === n - 1 ? p[0] + 4 : p[0]} y={below ? p[1] + 19 : p[1] - 10} textAnchor={p[2] === 0 ? 'start' : p[2] === n - 1 ? 'end' : 'middle'} fontSize="12" fontWeight="600" fill={s.color}>{fmt(p[3])}</text>;
+            })}
           </g>
         );
       })}

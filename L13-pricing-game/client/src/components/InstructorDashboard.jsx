@@ -236,7 +236,7 @@ export function InstructorDashboard({
             <div className="qtext">The average price the room set in each round; the band is one standard deviation either side.</div>
             {byRound.length === 0 ? <div className="empty-note">The first round's prices appear here when it ends.</div> : (
               <>
-                <RoundsChart rounds={nRounds} height={280} yLabel={priceLabel} yMin={priceFloor} series={[
+                <RoundsChart fit labels rounds={nRounds} height={280} yLabel={priceLabel} yMin={priceFloor} series={[
                   { label: 'Average', color: '#1F2E5C', values: avgSeries, band: [avgSeries.map((v, i) => (v == null ? null : Math.max(priceFloor, v - sdSeries[i]))), avgSeries.map((v, i) => (v == null ? null : v + sdSeries[i]))] }
                 ]} />
                 <div className="legend">
@@ -311,7 +311,7 @@ export function InstructorDashboard({
               <>
                 <div className="qtext">The two stations' prices round by round; totals {money(detail.a)} and {money(detail.b)}.</div>
                 <div style={{ maxWidth: 820 }}>
-                  <RoundsChart rounds={nRounds} height={220} yLabel={priceLabel} series={[
+                  <RoundsChart fit labels rounds={nRounds} height={220} yLabel={priceLabel} series={[
                     { label: detail.aName, color: '#1F2E5C', values: Array.from({ length: nRounds }, (_, i) => detail.pricesA[i] ?? null) },
                     { label: detail.bName, color: '#A31F34', values: Array.from({ length: nRounds }, (_, i) => detail.pricesB[i] ?? null), width: 2 }
                   ]} />
@@ -347,7 +347,7 @@ export function InstructorDashboard({
           // a large price chart only, no table (Mert, 2026-11-11)
           <div className="hoverbox" style={{ left: Math.max(8, Math.min(hover.x + 18, vw - 700)), top: Math.max(8, Math.min(hover.y + 18, vh - 540)) }}>
             <div className="section-label">{hoverRow.label}</div>
-            <RoundsChart rounds={nRounds} height={300} yLabel={priceLabel} series={[
+            <RoundsChart fit labels rounds={nRounds} height={300} yLabel={priceLabel} series={[
               { label: hoverRow.aName, color: '#1F2E5C', values: Array.from({ length: nRounds }, (_, i) => hoverRow.pricesA[i] ?? null) },
               { label: hoverRow.bName, color: '#A31F34', values: Array.from({ length: nRounds }, (_, i) => hoverRow.pricesB[i] ?? null), width: 2 }
             ]} />
