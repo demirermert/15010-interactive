@@ -44,7 +44,8 @@ function labPrefix() {
   const p = location.pathname;
   const r = p.indexOf('/r/');
   if (r >= 0) return p.slice(0, r);            // student form
-  if (/\/dashboard\/?$/.test(p)) return '';    // dashboard on the service itself
+  if (/\/dashboard\/?$/.test(p))                // dashboard on the service itself: drop /<key>/dashboard/,
+    return p.replace(/(\/[^/]+)?\/dashboard\/?$/, '');   // keeping the /l1 mount on the section services
   return p.replace(/\/$/, '');                 // dashboard behind the proxy
 }
 const LAB_PREFIX = location.protocol.startsWith('http') ? labPrefix() : '';

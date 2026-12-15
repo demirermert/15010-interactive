@@ -8,6 +8,8 @@ import { Server as SocketIOServer } from 'socket.io';
 import { createGameManager } from './gameLogic.js';
 import * as db from './database.js';
 import { initializeOpenAI } from './aiPlayer.js';
+import QRCode from 'qrcode';
+import { mountL1 } from '../../L1-demand/server/l1.js';
 
 const PORT = process.env.PORT || 4000;
 // With INSTRUCTOR_KEY set (Render), the instructor pages and the session REST calls need it; students never do.
@@ -39,11 +41,15 @@ const app = express();
 const server = http.createServer(app);
 // Pings every 10 s with a 10 s grace (defaults 25 + 20 s), so a phone whose connection died is seen as offline, and
 // reconnects, within about 20 s instead of 45 (2026-11-10); the client's own watchdog uses the same pings.
-const io = new SocketIOServer(server, { cors: corsConfig, pingInterval: 10000, pingTimeout: 10000 });
+const io = new SocketIOServer(server, { cors: corsConfig, pingInterval: 10000, pingTimeout: 10000, destroyUpgrade: false });
 
 app.use(cors(corsConfig));
 app.options('*', cors(corsConfig));
 app.use(express.json());
+
+// The Class 1 demand curve shares the section services (2026-12-15): its pages, API and its own Socket.io
+// (path /l1/socket.io) live under /l1, ahead of the game's page fallback. 15010.ai/l1-<sec> reaches it.
+mountL1({ app, httpServer: server, base: '/l1', deps: { express, Server: SocketIOServer, cors, QRCode } });
 
 const manager = createGameManager(io, { instructorKey: INSTRUCTOR_KEY });
 
